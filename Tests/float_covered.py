@@ -8,7 +8,8 @@ would ("covered"); a real window over a real video is by hand.
 
 Checked: the page says where its video is, and again once scrolled; off,
 a window over it floats nothing; on, it floats, and lands once uncovered; put
-back by hand while covered, it stays.
+back by hand while covered, it stays; floated by Tabs or apps as the whole
+window was covered, it lands once uncovered too.
 """
 import functools
 import shutil
@@ -37,7 +38,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     t = sv.T()
     try:
-        sv.setup(**{"float.leave": False, "autoplay.127.0.0.1": True}); sv.launch()
+        sv.setup(**{"float.leave": False, "float.away": True, "autoplay.127.0.0.1": True}); sv.launch()
         sv.cmd({"do": "window"}); time.sleep(1)
         tab = sv.sp("open", url=f"http://127.0.0.1:{server.server_port}/video.html")["resultID"]
         sv.cmd({"do": "select", "id": tab}); time.sleep(1.5)
@@ -73,6 +74,20 @@ def main():
         t.ok("put back by hand while covered, it stays", s["showing"] is False, s)
         s = seam(covered=False, wait=1)
         t.ok("uncovered then, nothing more happens", s["showing"] is False, s)
+
+        # Another app over the whole window: Tabs or apps floats it first,
+        # before the sensor has settled. It still lands once uncovered.
+        play()
+        seam(visible=False); seam(app="left", wait=1)
+        s = seam(covered=True, wait=1)
+        t.ok("the whole window covered, it floats", s["showing"] is True, s)
+        s = seam(covered=False, visible=True, wait=2)
+        t.ok("and lands once uncovered, Search still behind", s["showing"] is False, s)
+        play()
+        s = seam(covered=True, wait=1.5)
+        t.ok("and the next window over it floats it again", s["showing"] is True, s)
+        s = seam(covered=False, wait=2)
+        t.ok("and it lands again", s["showing"] is False, s)
 
         seam(real=True)
     finally:

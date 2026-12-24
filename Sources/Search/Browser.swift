@@ -10377,7 +10377,14 @@ final class Browser: NSObject, ObservableObject {
             guard let id = coveredOut else { return }
             coveredOut = nil
             guard id == activeID else { return }
+            liftedAway = false
             if floating == id { land() } else if pictured == id { unpicture(active) }
+            return
+        }
+        // Tabs or apps floats it the moment the whole window is covered, before
+        // the sensor has settled: it comes back the same way.
+        if prefs.floatsCovered, liftedAway, let activeID, floating == activeID || pictured == activeID {
+            coveredOut = activeID
             return
         }
         guard prefs.floatsCovered, let active, active.playingVideo, !floater.showing, spaceFloat.pending == nil,
