@@ -5236,6 +5236,16 @@ final class Bench {
                 NativePiP.setOcclusionDetection(tab.web, enabled: false)
             }
             if let on = request["scrolls"] as? Bool { browser.prefs.floatsScrolled = on }
+            // "covered": another window came over the video, or went, as its
+            // sensor would say (CoverSensor.swift): a hidden probe's is on no
+            // screen. "at" in the answer: where the page says its video is.
+            if let on = request["covers"] as? Bool { browser.prefs.floatsCovered = on }
+            if let on = request["covered"] as? Bool {
+                Float.benchAway = NSPoint(x: -20000, y: -20000)
+                if let host = browser.active?.address?.host() { Players.benchHosts.insert(host) }
+                browser.covered(on)
+            }
+            if request["land"] as? Bool == true { browser.toggleFloat() }
             // "reopen": the Dock icon clicked, AppKit saying whether any
             // window of the app is shown (its value: the floating video's,
             // a download's): whether a browser window is brought. Only asked:
@@ -5265,6 +5275,7 @@ final class Bench {
                         "showing": browser.floater.showing, "floating": browser.floating?.uuidString ?? "",
                         "playing": browser.active?.playingVideo ?? false,
                         "past": ScrolledPast.said,
+                        "at": browser.active?.videoAt.map { [$0.minX, $0.minY, $0.width, $0.height] } ?? [],
                         "reopens": reopens.map { $0 as Any } ?? NSNull(), "minimized": window.isMiniaturized,
                         // Every window the app has, as AppKit's Dock click,
                         // ⌘` and the Window menu judge them.

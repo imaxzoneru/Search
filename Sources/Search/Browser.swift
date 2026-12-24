@@ -85,6 +85,8 @@ final class Browser: NSObject, ObservableObject {
                 DispatchQueue.main.async { held.forEach { $0.present() } }
             }
             guard oldValue != activeID else { return }
+            // Once the tab's page is in the window.
+            if prefs.floatsCovered { DispatchQueue.main.async { [weak self] in self?.placeSensor() } }
             leavePrivateWords()
             if let oldValue { tabs.first { $0.id == oldValue }?.built?.clearMessageCodeHint() }
             cameFrom = (oldValue, ProcessInfo.processInfo.systemUptime)
@@ -4883,12 +4885,15 @@ final class Browser: NSObject, ObservableObject {
 
         // And for a video scrolled past (see ScrolledPast.swift), once the
         // setting is written, which `arm` reads.
-        prefs.$floatsScrolled
+        prefs.$floatsScrolled.combineLatest(prefs.$floatsCovered)
             .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] on in
+            .sink { [weak self] scrolls, covers in
                 guard let self else { return }
-                if !on { scrolledOut = false }
+                let on = scrolls || covers
+                if !scrolls { scrolledOut = false }
+                if !covers { coveredOut = nil }
+                placeSensor()
                 for tab in tabs + parkedTabs {
                     tab.arm(hiding: curtain.css(on: curtain.host(of: tab.address)))
                     tab.built?.evaluateInSearch(on ? ScrolledPast.watch : ScrolledPast.off)
@@ -10342,6 +10347,43 @@ final class Browser: NSObject, ObservableObject {
               window?.occlusionState.contains(.visible) == true, !Self.windowAway(window),
               !Browsers.all.contains(where: { $0.hasPictureInPicture }) else { return }
         picture(tab, quietly: true, scrolled: true)
+    }
+
+    /// Over the middle of the video in front (CoverSensor.swift).
+    /// Made with the setting on.
+    private var sensor: CoverSensor?
+    /// The tab whose video floated out as another window covered it.
+    private var coveredOut: Tab.ID?
+
+    /// The sensor over what the page shows of its video, or away with none.
+    /// Out in Search's own window, the page is gone from this one: the
+    /// sensor stays where the video was.
+    func placeSensor() {
+        if let coveredOut, coveredOut == activeID, floating == coveredOut { return }
+        guard prefs.floatsCovered, let window, let tab = active, let page = tab.built, page.window === window,
+              var at = tab.videoAt else { sensor?.remove(); return }
+        if !page.isFlipped { at.origin.y = page.bounds.height - at.maxY }
+        at = at.intersection(page.bounds)
+        guard at.width > 80, at.height > 80 else { sensor?.remove(); return }
+        let sensor = sensor ?? CoverSensor()
+        self.sensor = sensor
+        sensor.changed = { [weak self] in self?.covered($0) }
+        sensor.put(over: window.convertToScreen(page.convert(at, to: nil)), on: window)
+    }
+
+    /// Another window came over the middle of the video, or went.
+    func covered(_ covered: Bool) {
+        if !covered {
+            guard let id = coveredOut else { return }
+            coveredOut = nil
+            guard id == activeID else { return }
+            if floating == id { land() } else if pictured == id { unpicture(active) }
+            return
+        }
+        guard prefs.floatsCovered, let active, active.playingVideo, !floater.showing, spaceFloat.pending == nil,
+              !Browsers.all.contains(where: { $0.hasPictureInPicture }) else { return }
+        coveredOut = active.id
+        lift(active, quietly: true)
     }
 
     /// The video playing in `tab` into picture in picture (NativePiP).

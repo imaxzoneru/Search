@@ -625,6 +625,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         microphonePaused = false
         // Its videos too: the new one says when one of its own plays.
         playingVideo = false
+        videoAt = nil
         // about:blank too: a document another page wrote into (an opener
         // sending its window there, then writing) is that page's, not the
         // one before it, and is offered nothing that belonged to it.
@@ -1028,6 +1029,9 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// A video of the page's own document is playing, as the page last
     /// said (see MediaKeys.watch). Sound or none: a muted one counts.
     var playingVideo = false
+    /// Where that video is in the page's view, as the page last said (see
+    /// ScrolledPast.watch), for the sensor over it.
+    var videoAt: CGRect?
     /// Paused from the player at the foot of the sidebar, to be played again
     /// from there (see Player.swift).
     @Published var stilled = false
@@ -2146,7 +2150,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         // still floats, including embedded players (see Isolate.watch).
         add(Isolate.watch, .atDocumentStart, mainFrameOnly: false, in: Web.world)
         // Only while Settings says so: off, pages get nothing of it.
-        if ScrolledPast.on {
+        if ScrolledPast.on || Store.settings.bool(forKey: CoverSensor.key) {
             add(ScrolledPast.watch, .atDocumentStart, mainFrameOnly: true, in: Web.world)
         }
         // The store's "Add to Search" only where Search can add extensions.

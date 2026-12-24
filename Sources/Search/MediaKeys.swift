@@ -296,6 +296,14 @@ final class MediaKeys: NSObject, WKScriptMessageHandler {
                 Browsers.all.first { $0.visibleTabIDs.contains(tab.id) }?.scrolled(tab, past: past)
                 return
             }
+            // Where that video is now (see CoverSensor.swift).
+            if frame.isMainFrame, let at = (body as? [String: Any])?["at"] as? [Double], at.count == 5, at[4] > 0 {
+                // CSS pixels to the view's points: the page's zoom.
+                let scale = web.bounds.width / at[4]
+                tab.videoAt = CGRect(x: at[0] * scale, y: at[1] * scale, width: at[2] * scale, height: at[3] * scale)
+                Browsers.all.first { $0.activeID == tab.id }?.placeSensor()
+                return
+            }
             guard !frame.isMainFrame else { return }
             // Each frame's document says it once.
             frames.append(frame)

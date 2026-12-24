@@ -25,7 +25,7 @@ enum ScrolledPast {
     (function () {
       if (window.__officePastOff) return;
       var video = null, seen = false, past = false, said = false, timer = null;
-      var ears = new AbortController();
+      var ears = new AbortController(), placing = null, told = '';
       var eye = new IntersectionObserver(function (entries) {
         var last = entries[entries.length - 1];
         // Out in Search's own window, the page is laid out around the video.
@@ -47,6 +47,19 @@ enum ScrolledPast {
           webkit.messageHandlers.officeMedia.postMessage({ past: said });
         }, 250);
       }
+      // Where the video is, for the sensor over it (CoverSensor.swift): each
+      // time it may have moved, once that is over.
+      function place() {
+        clearTimeout(placing);
+        placing = setTimeout(function () {
+          if (!video || document.documentElement.classList.contains('office-floating')) return;
+          var b = video.getBoundingClientRect(), at = [b.left, b.top, b.width, b.height, window.innerWidth];
+          if (String(at) === told) return;
+          told = String(at);
+          webkit.messageHandlers.officeMedia.postMessage({ at: at });
+        }, 150);
+      }
+      var size = new ResizeObserver(place);
       // The largest playing video somebody watches. Paused, it is still the
       // one: paused in picture in picture, it comes back all the same.
       function pick() {
@@ -64,16 +77,23 @@ enum ScrolledPast {
           video = best;
           seen = past = said = false;
           eye.observe(video);
+          size.disconnect();
+          size.observe(video);
         }
         settle();
+        place();
       }
       ['playing', 'volumechange'].forEach(function (name) {
         document.addEventListener(name, pick, { capture: true, signal: ears.signal });
       });
+      document.addEventListener('scroll', place, { capture: true, passive: true, signal: ears.signal });
+      window.addEventListener('resize', place, { signal: ears.signal });
       window.__officePastOff = function () {
         ears.abort();
         eye.disconnect();
+        size.disconnect();
         clearTimeout(timer);
+        clearTimeout(placing);
         window.__officePastOff = null;
       };
       pick();
