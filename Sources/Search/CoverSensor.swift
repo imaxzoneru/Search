@@ -1,6 +1,7 @@
 import AppKit
 
-/// Settings › Video › Float the video on its own › Another window covers it.
+/// Settings › Video › Float the video on its own › Tabs or apps, with another
+/// app's window over the video and not over all of Search.
 ///
 /// macOS says when a whole window is out of sight (`occlusionState`), never
 /// how much of one. So a small clear window of Search's own rides over the
@@ -9,7 +10,6 @@ import AppKit
 /// No timer, and no other app's windows read.
 @MainActor
 final class CoverSensor {
-    nonisolated static let key = "float.covered"
     /// Its share of the video's width and height: more than a point, so that
     /// a small window over the very middle doesn't count.
     nonisolated static let share = 0.125
@@ -85,15 +85,8 @@ final class CoverSensor {
         guard pane.parent != nil else { return }
         let now = !pane.occlusionState.contains(.visible)
         if !now { seen = true }
-        guard seen, now != covered, !(now && underOwn) else { return }
+        guard seen, now != covered else { return }
         covered = now
         changed?(now)
-    }
-
-    /// Under a menu, a card or a panel of Search's own rather than a window.
-    private var underOwn: Bool {
-        let middle = NSPoint(x: pane.frame.midX, y: pane.frame.midY)
-        guard let top = NSApp.window(withWindowNumber: NSWindow.windowNumber(at: middle, belowWindowWithWindowNumber: 0)) else { return false }
-        return !Browsers.all.contains { $0.window === top && top !== pane.parent }
     }
 }

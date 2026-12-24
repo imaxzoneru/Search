@@ -5238,12 +5238,12 @@ final class Bench {
             if let on = request["scrolls"] as? Bool { browser.prefs.floatsScrolled = on }
             // "covered": another window came over the video, or went, as its
             // sensor would say (CoverSensor.swift): a hidden probe's is on no
-            // screen. "at" in the answer: where the page says its video is.
-            if let on = request["covers"] as? Bool { browser.prefs.floatsCovered = on }
+            // screen, with Search in front when "active". "at" in the answer: where the page says its video is.
+            if let on = request["covers"] as? Bool { browser.prefs.floatsAway = on }
             if let on = request["covered"] as? Bool {
                 Float.benchAway = NSPoint(x: -20000, y: -20000)
                 if let host = browser.active?.address?.host() { Players.benchHosts.insert(host) }
-                browser.covered(on)
+                browser.covered(on, appActive: request["active"] as? Bool ?? false)
             }
             if request["land"] as? Bool == true { browser.toggleFloat() }
             // "reopen": the Dock icon clicked, AppKit saying whether any

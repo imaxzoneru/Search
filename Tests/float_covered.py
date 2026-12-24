@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Float the video on its own › Another window covers the video
-(CoverSensor.swift), in a hidden probe.
+"""Float the video on its own › Tabs or apps, with another app's window over the
+video (CoverSensor.swift), in a hidden probe.
 
 Build first (`./build.sh`), then `python3 Tests/float_covered.py`. A hidden
 probe's window is on no screen, so the bench's `seam` says what the sensor
@@ -38,7 +38,7 @@ def main():
     threading.Thread(target=server.serve_forever, daemon=True).start()
     t = sv.T()
     try:
-        sv.setup(**{"float.leave": False, "float.away": True, "autoplay.127.0.0.1": True}); sv.launch()
+        sv.setup(**{"float.leave": False, "autoplay.127.0.0.1": True}); sv.launch()
         sv.cmd({"do": "window"}); time.sleep(1)
         tab = sv.sp("open", url=f"http://127.0.0.1:{server.server_port}/video.html")["resultID"]
         sv.cmd({"do": "select", "id": tab}); time.sleep(1.5)
@@ -61,6 +61,8 @@ def main():
         t.ok("and again once scrolled", abs(s["at"][1] - (top - 100)) < 1, s["at"])
 
         play()
+        s = seam(covered=True, active=True, wait=1.5)
+        t.ok("covered with Search in front, it stays", s["showing"] is False, s)
         s = seam(covered=True, wait=1.5)
         t.ok("covered, it floats", s["showing"] is True, s)
         s = seam(covered=False, wait=2)
@@ -77,7 +79,7 @@ def main():
 
         # Another app over the whole window: Tabs or apps floats it first,
         # before the sensor has settled. It still lands once uncovered.
-        play()
+        seam(app="back"); play()
         seam(visible=False); seam(app="left", wait=1)
         s = seam(covered=True, wait=1)
         t.ok("the whole window covered, it floats", s["showing"] is True, s)
@@ -88,6 +90,16 @@ def main():
         t.ok("and the next window over it floats it again", s["showing"] is True, s)
         s = seam(covered=False, wait=2)
         t.ok("and it lands again", s["showing"] is False, s)
+
+        # Gone before the video was out: Search in front brings it back.
+        play(); seam(covered=True, wait=0); seam(covered=False, wait=2)
+        s = seam(app="back", wait=2)
+        t.ok("uncovered on its way out, it still lands", s["showing"] is False, s)
+
+        # Search in front again, the window still over it.
+        play(); seam(covered=True, wait=1.5)
+        s = seam(app="back", wait=2)
+        t.ok("Search in front again, it lands", s["showing"] is False, s)
 
         seam(real=True)
     finally:

@@ -1,7 +1,7 @@
 import XCTest
 @testable import Search
 
-/// Float the video on its own › Another window covers the video
+/// Float the video on its own › Tabs or apps
 /// (CoverSensor.swift). What it does with the video: Tests/float_covered.py.
 @MainActor
 final class CoverSensorTests: XCTestCase {
@@ -28,12 +28,7 @@ final class CoverSensorTests: XCTestCase {
         XCTAssertTrue(window.childWindows?.isEmpty ?? true)
     }
 
-    func testALineOfItsOwnOffUnlessTurnedOn() {
-        let saved = Store.settings.object(forKey: CoverSensor.key)
-        defer { Store.settings.set(saved, forKey: CoverSensor.key) }
-        Store.settings.removeObject(forKey: CoverSensor.key)
-        XCTAssertFalse(Preferences().floatsCovered)
-        XCTAssertEqual(SettingsIndex.item(CoverSensor.key)?.within, "float.own")
-        XCTAssertTrue(SettingsIndex.find("covered").contains { $0.id == CoverSensor.key })
+    func testPartOfTabsOrApps() {
+        XCTAssertTrue(SettingsIndex.find("covered").contains { $0.id == "float.own" })
     }
 }

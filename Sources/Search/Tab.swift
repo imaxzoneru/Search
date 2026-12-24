@@ -2150,7 +2150,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
         // still floats, including embedded players (see Isolate.watch).
         add(Isolate.watch, .atDocumentStart, mainFrameOnly: false, in: Web.world)
         // Only while Settings says so: off, pages get nothing of it.
-        if ScrolledPast.on || Store.settings.bool(forKey: CoverSensor.key) {
+        if ScrolledPast.on || Store.settings.bool(forKey: "float.away") {
             add(ScrolledPast.watch, .atDocumentStart, mainFrameOnly: true, in: Web.world)
         }
         // The store's "Add to Search" only where Search can add extensions.

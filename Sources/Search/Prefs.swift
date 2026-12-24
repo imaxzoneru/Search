@@ -2021,11 +2021,6 @@ final class Preferences: ObservableObject {
             NativePiP.allowEverywhere()
         }
     }
-    /// And when another window covers the middle of it, back once that is
-    /// gone (see CoverSensor.swift). Off unless asked for.
-    @Published var floatsCovered: Bool {
-        didSet { store.set(floatsCovered, forKey: CoverSensor.key) }
-    }
     /// Videos wait for a click instead of starting by themselves, as Safari's
     /// Never Auto-Play has it (see Web.configuration). Off unless asked for.
     @Published var waitsForPlay: Bool {
@@ -2774,7 +2769,6 @@ final class Preferences: ObservableObject {
         Float.minimizes = minimizes
         floatsAway = store.bool(forKey: "float.away")
         floatsScrolled = store.bool(forKey: ScrolledPast.key)
-        floatsCovered = store.bool(forKey: CoverSensor.key)
         floatsOnLeave = store.object(forKey: "float.leave") as? Bool ?? true
         panelSite = store.string(forKey: "panel.site") ?? ""
         keepsPanelSite = store.bool(forKey: "panel.keeps")
